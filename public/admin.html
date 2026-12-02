@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Loopelle Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Playfair+Display:ital@1&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<style>body{background:var(--bg);padding:30px 5%}[hidden]{display:none!important}.box{max-width:620px;margin:20px auto;background:#fff;padding:28px;border-radius:var(--r);box-shadow:0 6px 24px #2478b51a;display:grid;gap:12px}.row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #eef5fb}.row img{width:50px;height:50px;border-radius:10px;object-fit:cover}.row span{flex:1}.del{background:#fde8e8;color:#c33;border:0;padding:8px 14px;border-radius:10px;cursor:pointer}</style></head>
+<body><div style="text-align:center"><a href="/" class="logo">Loopelle</a> <small>Admin</small></div>
+<div class="box" id="lg"><h3>Login</h3><input id="u" placeholder="Username"><input id="pw" type="password" placeholder="Password"><button class="btn" id="go">Login</button><small id="er" style="color:#c33"></small></div>
+<div id="ad" hidden><div class="box"><h3>Add product</h3><input id="nm" placeholder="Product name"><select id="ct"><option>Crochet</option><option>Crochet Flowers</option><option>Pipe Cleaner Bouquets</option><option>Keychains</option><option>Hamper Boxes</option><option>Gifts</option></select><input id="pr" type="number" placeholder="Price (₹)"><input id="op" type="number" placeholder="Old price (optional – shows discount badge)"><input id="im" type="file" accept="image/*"><button class="btn" id="add">Add product</button><small id="ms"></small></div>
+<div class="box"><h3>Your products</h3><div id="ls"></div></div></div>
+<script>
+const $=i=>document.getElementById(i);let T=sessionStorage.t||'';
+const H=()=>({'Content-Type':'application/json',Authorization:'Bearer '+T});
+function show(){$('lg').hidden=!!T;$('ad').hidden=!T;if(T)load()}
+async function load(){const d=await(await fetch('/api/products')).json();$('ls').innerHTML=d.map(p=>`<div class="row">${p.image?`<img src="${p.image}">`:'🧶'}<span>${p.name} – ₹${p.price}</span><button class="del" onclick="rm('${p.id}')">Delete</button></div>`).join('')}
+async function rm(id){if(!confirm('Delete this product?'))return;await fetch('/api/products/'+id,{method:'DELETE',headers:H()});load()}
+$('go').onclick=async()=>{const r=await fetch('/api/login',{method:'POST',body:JSON.stringify({u:$('u').value,p:$('pw').value})});if(r.ok){T=(await r.json()).token;sessionStorage.t=T;show()}else $('er').textContent='Wrong username or password'};
+const shrink=f=>new Promise(r=>{if(!f)return r('');const i=new Image;i.onload=()=>{const s=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.8))};i.src=URL.createObjectURL(f)});
+$('add').onclick=async()=>{if(!$('nm').value||!$('pr').value){$('ms').textContent='Name and price needed';return}
+const b={name:$('nm').value,category:$('ct').value,price:$('pr').value,oldPrice:$('op').value,image:await shrink($('im').files[0])};
+const r=await fetch('/api/products',{method:'POST',headers:H(),body:JSON.stringify(b)});
+if(r.status==401){T='';sessionStorage.t='';show();return}$('ms').textContent='Added ✓';['nm','pr','op','im'].forEach(i=>$(i).value='');load()};
+show();
+</script></body></html>

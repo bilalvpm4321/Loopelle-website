@@ -1,0 +1,1 @@
+{"name":"loopelle","version":"1.0.0","scripts":{"build":"node --check server.js","start":"node server.js"},"engines":{"node":">=16"},"dependencies":{"@neon/config":"^1.14.14","@neon/env":"^2.1.17","pg":"^8.23.1"}}
