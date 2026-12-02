@@ -34,4 +34,9 @@ footer{text-align:center;padding:40px;background:var(--ink);color:#cfe6f7}footer
 .wi{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #eef5fb}.wi i{font-style:normal;font-size:30px;width:56px;height:56px;border-radius:12px;background:var(--sky);display:grid;place-items:center;overflow:hidden}.wi img{width:100%;height:100%;object-fit:cover}.wi div{flex:1}
 .rv{opacity:0;transform:translateY(40px);transition:1s cubic-bezier(.2,.7,.2,1)}.rv.in{opacity:1;transform:none}
 .wa{position:fixed;bottom:22px;right:22px;background:#25d366;color:#fff;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:28px;z-index:40;box-shadow:0 8px 24px #25d36680;animation:fl 3s infinite}
-@media(max-width:760px){nav{display:none}.btn.o{margin:10px 0 0}}
+.hero-flower-wrap{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;z-index:1;animation:float 4s ease-in-out infinite;pointer-events:none}
+.hero-flower{height:min(82vh,760px);width:auto;max-width:92vw;object-fit:contain;object-position:bottom center;margin-bottom:-18px;transform-origin:bottom center;opacity:.38;transition:transform .6s ease,opacity .6s ease;will-change:transform;pointer-events:auto}
+.hero:hover .hero-flower,.hero-flower:hover{transform:translateY(-6px) rotate(2.5deg) scale(1.03);opacity:.46}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.hero-content{position:relative;z-index:2;pointer-events:none}.hero-content .btn{pointer-events:auto}
+@media(max-width:760px){nav{display:none}.btn.o{margin:10px 0 0}.hero-flower{height:min(68vh,540px)}}
