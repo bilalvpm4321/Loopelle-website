@@ -25,3 +25,5 @@ $('cf').onsubmit=e=>{e.preventDefault();open(wa(`New enquiry – Loopelle\nName:
 const io=new IntersectionObserver(a=>a.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.12});
 function obs(){document.querySelectorAll('.rv:not(.in)').forEach(e=>io.observe(e))}
 fetch('/api/products').then(r=>r.json()).then(d=>{P=d;render()}).catch(()=>render());obs();
+const hf=document.querySelector('.hero-flower');
+if(hf&&!matchMedia('(prefers-reduced-motion: reduce)').matches){let raf=0;const upd=()=>{raf=0;const p=Math.min(1,Math.max(0,scrollY/Math.max(1,innerHeight)));hf.style.setProperty('--scroll-rot',(p*18).toFixed(2)+'deg')};addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(upd)},{passive:true});upd()}
