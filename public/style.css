@@ -58,6 +58,6 @@ footer{text-align:center;padding:40px;background:var(--ink);color:#cfe6f7}footer
 .ms-nav a:hover i{transform:translateX(4px);opacity:1}
 .ms-foot{display:grid;gap:10px;text-align:center;padding-top:16px;border-top:1px solid #e6f2fb}
 .ms-foot small{opacity:.6;font-size:13px}
-@media(max-width:760px){nav{display:none}.mbtn{display:flex}.btn.o{margin:10px 0 0}.hero{padding:96px 6% 120px}.hero-flower-wrap{animation:floatSway 5s ease-in-out infinite}.hero-flower{width:min(90vw,440px);height:auto;max-height:62svh;margin-bottom:-14px;opacity:.34}}
+@media(max-width:860px){nav{display:none}.mbtn{display:flex}.btn.o{margin:10px 0 0}.hero{padding:110px 6% 80px}.hero-flower-wrap{animation:floatSway 5s ease-in-out infinite}.hero-flower{height:min(84svh,680px);width:auto;max-width:none;margin-bottom:-18px;opacity:.34}}
 @keyframes floatSway{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-6px) rotate(1.5deg)}}
 @media(prefers-reduced-motion:reduce){.hero-flower-wrap{animation:none}.hero-flower,#mside,#mback,.ms-nav a,.mbtn span{transition:none}}
