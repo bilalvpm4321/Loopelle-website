@@ -16,6 +16,11 @@ function render(){const L=P.filter(p=>cur=='All'||p.category==cur);
  $('wc').textContent=W.length;obs()}
 function wl(){const L=P.filter(p=>W.includes(p.id));$('wl').innerHTML=L.length?L.map(p=>`<div class="wi"><i>${p.image?`<img src="${p.image}" alt="">`:emo(p.category)}</i><div><b>${esc(p.name)}</b><br>₹${p.price}</div><button class="ic" data-h="${p.id}">✕</button></div>`).join('')+`<a class="btn" style="display:block;text-align:center;margin-top:20px" target="_blank" href="${wa('Hi Loopelle! I am interested in: '+L.map(p=>p.name).join(', '))}">Enquire on WhatsApp</a>`:'<p class="sub" style="margin-top:30px">Tap 🤍 on a product to save it here.</p>'}
 $('wbtn').onclick=()=>{wl();$('drawer').classList.add('open')};$('wx').onclick=()=>$('drawer').classList.remove('open');
+const togSide=o=>{$('mside').classList.toggle('open',o);$('mback').classList.toggle('open',o);$('mbtn').classList.toggle('open',o);$('mbtn').setAttribute('aria-expanded',o);$('mside').setAttribute('aria-hidden',!o);$('mback').setAttribute('aria-hidden',!o);document.body.style.overflow=o?'hidden':''};
+$('mbtn').onclick=()=>togSide(!$('mside').classList.contains('open'));
+$('mx').onclick=$('mback').onclick=()=>togSide(false);
+document.querySelectorAll('#mside .ms-nav a').forEach(a=>a.addEventListener('click',()=>togSide(false)));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')togSide(false)});
 $('cf').onsubmit=e=>{e.preventDefault();open(wa(`New enquiry – Loopelle\nName: ${$('n').value}\nPhone: ${$('p').value}\nProduct: ${$('pd').value}\nMessage: ${$('m').value}`),'_blank')};
 const io=new IntersectionObserver(a=>a.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.12});
 function obs(){document.querySelectorAll('.rv:not(.in)').forEach(e=>io.observe(e))}

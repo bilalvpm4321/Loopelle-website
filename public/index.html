@@ -10,7 +10,7 @@
 <body><div id="intro"><div class="logo">Loopelle</div></div>
 <header><a href="#home" class="logo" aria-label="Loopelle" style="display:inline-flex;align-items:center"><canvas id="logoCanvas" width="176" height="56" style="width:176px;height:56px;display:block"></canvas></a>
 <nav><a href="#home">Home</a><a href="#categories">Shop by Category</a><a href="#shop">Hot Deals</a><a href="#insta">Instagram</a><a href="#contact">Contact Us</a></nav>
-<button class="ic" id="wbtn" aria-label="Wishlist">♡<b id="wc">0</b></button></header>
+<div class="h-actions"><button class="ic" id="wbtn" aria-label="Wishlist">♡<b id="wc">0</b></button><button class="mbtn" id="mbtn" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button></div></header>
 <main>
 <section class="hero" id="home"><div class="blob" style="width:220px;height:220px;top:12%;left:6%"></div><div class="blob" style="width:140px;height:140px;bottom:14%;right:10%;animation-delay:2s"></div><div class="blob" style="width:80px;height:80px;top:30%;right:22%;animation-delay:4s"></div>
 <div class="hero-flower-wrap"><img src="/images/blue-flower.png" alt="Blue 3D flower" class="hero-flower"></div>
@@ -26,4 +26,19 @@
 <footer><div class="logo">Loopelle</div><p style="margin-top:8px">Handmade crochet & gifts · WhatsApp 7306448145</p></footer>
 <a class="wa" href="https://wa.me/917306448145" aria-label="WhatsApp">✆</a>
 <aside id="drawer"><div style="display:flex;justify-content:space-between"><h3 style="font-family:'Playfair Display'">My Wishlist</h3><button class="ic" id="wx">✕</button></div><div id="wl"></div></aside>
+<div id="mback" aria-hidden="true"></div>
+<aside id="mside" aria-hidden="true">
+  <div class="ms-head"><span class="logo">Loopelle</span><button class="ic" id="mx" aria-label="Close menu">✕</button></div>
+  <nav class="ms-nav">
+    <a href="#home" style="--i:0"><span>Home</span><i>→</i></a>
+    <a href="#categories" style="--i:1"><span>Shop by Category</span><i>→</i></a>
+    <a href="#shop" style="--i:2"><span>Hot Deals</span><i>→</i></a>
+    <a href="#insta" style="--i:3"><span>Instagram</span><i>→</i></a>
+    <a href="#contact" style="--i:4"><span>Contact Us</span><i>→</i></a>
+  </nav>
+  <div class="ms-foot">
+    <a class="btn" href="https://wa.me/917306448145" target="_blank" rel="noopener">Chat on WhatsApp</a>
+    <small>Handmade crochet &amp; gifts</small>
+  </div>
+</aside>
 <script src="logo-bloom.js"></script><script src="app.js"></script></body></html>
