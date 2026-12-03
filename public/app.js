@@ -1,10 +1,10 @@
-const NUM='917306448145',CATS=[['Crochet','🧶'],['Crochet Flowers','🌻'],['Pipe Cleaner Bouquets','💐'],['Keychains','🔑'],['Hamper Boxes','🎁'],['Gifts','🎀']];
+const NUM='917306448145',CATS=[['Crochet','/images/crochet-yarn.png'],['Crochet Flowers','/images/crochet-flower.png'],['Pipe Cleaner Bouquets','/images/pipe-cleaner-bouquet.png'],['Keychains','/images/keychain.png'],['Hamper Boxes','/images/hamper-box.png'],['Gifts','/images/gift-box.png']];
 let P=[],cur='All',W=JSON.parse(localStorage.getItem('w')||'[]');
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const wa=t=>'https://wa.me/'+NUM+'?text='+encodeURIComponent(t);
-const emo=c=>(CATS.find(x=>x[0]===c)||[0,'🧶'])[1];
+const emo=c=>`<img class="fb-ic" src="${(CATS.find(x=>x[0]===c)||CATS[0])[1]}" alt="" loading="lazy" decoding="async">`;
 setTimeout(()=>$('intro').classList.add('hide'),1600);
-$('cats').innerHTML=CATS.map(c=>`<div class="cat" data-c="${c[0]}"><span>${c[1]}</span>${c[0]}</div>`).join('');
+$('cats').innerHTML=CATS.map(c=>`<div class="cat" data-c="${c[0]}"><span class="cat-ic"><img src="${c[1]}" alt="${c[0]}" loading="lazy" decoding="async"></span><span class="cat-name">${c[0]}</span></div>`).join('');
 $('chips').innerHTML=['All',...CATS.map(c=>c[0])].map(c=>`<button class="chip${c=='All'?' on':''}" data-c="${c}">${c}</button>`).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){cur=b.dataset.c;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.c===cur));render();if(b.classList.contains('cat'))$('shop').scrollIntoView()}
  const h=e.target.closest('[data-h]');if(h){const i=h.dataset.h;W=W.includes(i)?W.filter(x=>x!==i):[...W,i];localStorage.setItem('w',JSON.stringify(W));render();wl()}});
@@ -26,4 +26,4 @@ const io=new IntersectionObserver(a=>a.forEach(x=>{if(x.isIntersecting){x.target
 function obs(){document.querySelectorAll('.rv:not(.in)').forEach(e=>io.observe(e))}
 fetch('/api/products').then(r=>r.json()).then(d=>{P=d;render()}).catch(()=>render());obs();
 const hf=document.querySelector('.hero-flower');
-if(hf&&!matchMedia('(prefers-reduced-motion: reduce)').matches){let raf=0;const upd=()=>{raf=0;const p=Math.min(1,Math.max(0,scrollY/Math.max(1,innerHeight)));hf.style.setProperty('--scroll-rot',(p*18).toFixed(2)+'deg')};addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(upd)},{passive:true});upd()}
+if(hf&&!matchMedia('(prefers-reduced-motion: reduce)').matches){let raf=0;const upd=()=>{raf=0;const p=Math.min(1,Math.max(0,scrollY/Math.max(1,innerHeight)));hf.style.setProperty('--scroll-rot',(p*45).toFixed(2)+'deg')};addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(upd)},{passive:true});upd()}

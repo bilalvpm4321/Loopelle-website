@@ -1,4 +1,4 @@
-// Loopelle server – backed by Neon Lakebase Postgres. Run: node server.js
+// Loopelle server – backed by Neon Lakebase Postgres (with local JSON fallback when offline). Run: node server.js
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { Pool } = require('pg');
 
@@ -14,18 +14,19 @@ for (const envFile of ['.env.local', '.env']) {
   }
 }
 
-if (!process.env.DATABASE_URL) {
-  console.error('Missing DATABASE_URL. Run `neon deploy` or set DATABASE_URL in .env.local.');
-  process.exit(1);
-}
-
 const PORT = process.env.PORT || 3000;
 const PUB = path.join(__dirname, 'public');
+const DB_FILE = path.join(__dirname, 'data', 'products.json');
 const USER = 'Admin@Loopelle', PASS = 'Loopelle123', tokens = new Set();
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL }) : null;
+let useDb = false;
+
+const readLocal = () => (fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : []);
+const writeLocal = d => fs.writeFileSync(DB_FILE, JSON.stringify(d));
 
 async function initDb() {
+  if (!pool) return;
   await pool.query(`
     CREATE TABLE IF NOT EXISTS products (
       id TEXT PRIMARY KEY,
@@ -37,9 +38,11 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+  useDb = true;
 }
 
 async function listProducts() {
+  if (!useDb) return readLocal();
   const { rows } = await pool.query(
     'SELECT id, name, category, price, old_price AS "oldPrice", image FROM products ORDER BY created_at DESC, id DESC'
   );
@@ -71,16 +74,27 @@ const server = http.createServer(async (q, r) => {
       const b = await body(q);
       if (!b.name || !b.price) return send(r, 400, {});
       const id = Date.now() + '';
-      await pool.query(
-        'INSERT INTO products (id, name, category, price, old_price, image) VALUES ($1, $2, $3, $4, $5, $6)',
-        [id, String(b.name).slice(0, 80), b.category || 'Gifts', +b.price, +b.oldPrice || 0, b.image || '']
-      );
+      const item = { id, name: String(b.name).slice(0, 80), category: b.category || 'Gifts', price: +b.price, oldPrice: +b.oldPrice || 0, image: b.image || '' };
+      if (useDb) {
+        await pool.query(
+          'INSERT INTO products (id, name, category, price, old_price, image) VALUES ($1, $2, $3, $4, $5, $6)',
+          [item.id, item.name, item.category, item.price, item.oldPrice, item.image]
+        );
+      } else {
+        const d = readLocal();
+        d.unshift(item);
+        writeLocal(d);
+      }
       return send(r, 200, await listProducts());
     }
     if (u.startsWith('/api/products/') && q.method === 'DELETE') {
       if (!auth(q)) return send(r, 401, {});
       const id = u.split('/').pop();
-      await pool.query('DELETE FROM products WHERE id = $1', [id]);
+      if (useDb) {
+        await pool.query('DELETE FROM products WHERE id = $1', [id]);
+      } else {
+        writeLocal(readLocal().filter(p => p.id !== id));
+      }
       return send(r, 200, await listProducts());
     }
     const f = path.join(PUB, u === '/' ? 'index.html' : u === '/admin' ? 'admin.html' : u);
@@ -97,10 +111,9 @@ const server = http.createServer(async (q, r) => {
 });
 
 initDb()
-  .then(() => {
-    server.listen(PORT, () => console.log('Loopelle running → http://localhost:' + PORT + '  (admin: /admin)'));
-  })
   .catch((err) => {
-    console.error('Database initialization failed:', err);
-    process.exit(1);
+    console.warn('Neon DB unreachable (' + (err.code || err.message) + '). Running with local data/products.json fallback.');
+  })
+  .finally(() => {
+    server.listen(PORT, () => console.log('Loopelle running → http://localhost:' + PORT + '  (admin: /admin)'));
   });
