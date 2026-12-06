@@ -1,4 +1,4 @@
-const NUM='917306448145',CATS=[['Crochet','/images/crochet-yarn.png'],['Crochet Flowers','/images/crochet-flower.png'],['Pipe Cleaner Bouquets','/images/pipe-cleaner-bouquet.png'],['Keychains','/images/keychain.png'],['Hamper Boxes','/images/hamper-box.png'],['Gifts','/images/gift-box.png']];
+const NUM='917306448145',CATS=[['Crochet','/images/crochet-yarn.png'],['Crochet Flowers','/images/crochet-flower.png'],['Pipe Cleaner Bouquets','/images/pipe-cleaner-bouquet.png'],['Keychains','/images/keychain.png'],['Hamper Boxes','/images/hamper-box.png'],['Gifts','/images/gift-box.png'],['Others','/images/others.png']];
 let P=[],cur='All',W=JSON.parse(localStorage.getItem('w')||'[]');
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const wa=t=>'https://wa.me/'+NUM+'?text='+encodeURIComponent(t);
@@ -25,5 +25,9 @@ $('cf').onsubmit=e=>{e.preventDefault();open(wa(`New enquiry – Loopelle\nName:
 const io=new IntersectionObserver(a=>a.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.12});
 function obs(){document.querySelectorAll('.rv:not(.in)').forEach(e=>io.observe(e))}
 fetch('/api/products').then(r=>r.json()).then(d=>{P=d;render()}).catch(()=>render());obs();
+fetch('/api/gallery').then(r=>r.ok?r.json():[]).then(items=>{
+  const g=$('gallery');if(!g)return;
+  g.innerHTML=items.length?items.map(x=>`<div class="gal-item"><img src="${esc(x.image)}" alt="${esc(x.title||'Loopelle gallery')}" loading="lazy"></div>`).join(''):'<p class="sub" style="grid-column:1/-1;margin:10px 0 0">Gallery photos coming soon.</p>';
+}).catch(()=>{});
 const hf=document.querySelector('.hero-flower');
 if(hf&&!matchMedia('(prefers-reduced-motion: reduce)').matches){let raf=0;const upd=()=>{raf=0;const p=Math.min(1,Math.max(0,scrollY/Math.max(1,innerHeight)));hf.style.setProperty('--scroll-rot',(p*45).toFixed(2)+'deg')};addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(upd)},{passive:true});upd()}

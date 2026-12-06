@@ -1,4 +1,5 @@
 // Interactive falling floral & scroll parallax canvas for Loopelle
+// Particles appear only in clean, open page areas and smoothly fade away near the hero flower, cards, forms, and headings.
 (() => {
   const canvas = document.getElementById('floralCanvas');
   if (!canvas) return;
@@ -21,10 +22,9 @@
   resize();
   window.addEventListener('resize', resize, { passive: true });
 
-  // Extract individual transparent sprites from the pastel flowers asset sheet
   function extractSprites(img) {
     const sw = img.naturalWidth, sh = img.naturalHeight;
-    const scale = 0.5; // downsample 2x for fast component scan & crisp 2x display sprites
+    const scale = 0.5;
     const dw = Math.floor(sw * scale), dh = Math.floor(sh * scale);
     const off = document.createElement('canvas');
     off.width = dw;
@@ -88,18 +88,17 @@
     return sprites;
   }
 
-  // Bias horizontal spawn slightly toward left/right edges to keep center content uncluttered
   function pickX() {
     const r = Math.random();
-    if (r < 0.36) return Math.random() * W * 0.28;
-    if (r < 0.72) return W - Math.random() * W * 0.28;
-    return W * (0.28 + Math.random() * 0.44);
+    if (r < 0.44) return Math.random() * W * 0.24;
+    if (r < 0.88) return W - Math.random() * W * 0.24;
+    return W * (0.24 + Math.random() * 0.52);
   }
 
   function makeParticle(sprites, randomY) {
     const sp = sprites[(Math.random() * sprites.length) | 0];
-    const depth = 0.35 + Math.random() * 0.65; // 0.35 (far) .. 1.0 (near)
-    const baseMax = isMobile ? 34 : 50;
+    const depth = 0.35 + Math.random() * 0.65;
+    const baseMax = isMobile ? 32 : 48;
     const baseMin = isMobile ? 16 : 20;
     const size = baseMin + depth * (baseMax - baseMin);
     const aspect = sp.w / sp.h;
@@ -114,7 +113,7 @@
       ph,
       depth,
       speedY: (16 + depth * 28) * (isMobile ? 0.78 : 1),
-      swayAmp: 12 + Math.random() * 24,
+      swayAmp: 12 + Math.random() * 22,
       swayFreq: 0.4 + Math.random() * 0.6,
       swayPhase: Math.random() * Math.PI * 2,
       rot: Math.random() * Math.PI * 2,
@@ -124,6 +123,41 @@
   }
 
   const footer = document.querySelector('footer');
+  const protectedSelectors = '.hero-flower, .hero-content, .cats, .chips, .grid, .ig, #cf, section h2, section .sub';
+
+  function getProtectedRects() {
+    const els = document.querySelectorAll(protectedSelectors);
+    const rects = [];
+    for (let i = 0; i < els.length; i++) {
+      const r = els[i].getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (r.bottom < -90 || r.top > H + 90) continue;
+      const pad = els[i].classList.contains('hero-flower') ? 46 : 22;
+      rects.push({
+        left: r.left - pad,
+        right: r.right + pad,
+        top: r.top - pad,
+        bottom: r.bottom + pad,
+      });
+    }
+    return rects;
+  }
+
+  function zoneVisibility(x, y, halfSize, rects) {
+    const feather = 44;
+    let minD = Infinity;
+    for (let i = 0; i < rects.length; i++) {
+      const rc = rects[i];
+      const dx = x < rc.left ? rc.left - x : x > rc.right ? x - rc.right : 0;
+      const dy = y < rc.top ? rc.top - y : y > rc.bottom ? y - rc.bottom : 0;
+      const d = Math.hypot(dx, dy) - halfSize;
+      if (d <= 0) return 0;
+      if (d < minD) minD = d;
+    }
+    if (minD >= feather) return 1;
+    const t = minD / feather;
+    return t * t * (3 - 2 * t);
+  }
 
   let particles = [];
   let lastScrollY = window.scrollY;
@@ -149,7 +183,6 @@
       lastT = now;
       const sec = now / 1000;
 
-      // Smoothly damp scroll velocity
       scrollVel *= Math.pow(0.06, dt);
 
       const targetCount = isMobile ? 10 : 18;
@@ -162,6 +195,9 @@
         requestAnimationFrame(frame);
         return;
       }
+
+      const rects = getProtectedRects();
+
       ctx.save();
       if (footerTop < H) {
         ctx.beginPath();
@@ -171,12 +207,12 @@
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        // Occasional gentle sway pause
         const pauseFactor = 0.72 + 0.28 * Math.sin(sec * 0.6 + p.swayPhase);
         p.y += (p.speedY * pauseFactor - scrollVel * p.depth * 3.2) * dt;
         p.rot += (p.rotSpeed + scrollVel * 0.015 * p.depth) * dt;
 
         const driftX = Math.sin(sec * p.swayFreq + p.swayPhase) * p.swayAmp;
+        const drawX = p.x + driftX;
 
         if (p.y > H + p.ph + 20) {
           particles[i] = makeParticle(sprites, false);
@@ -186,9 +222,12 @@
           p.y = H + p.ph;
         }
 
+        const vis = zoneVisibility(drawX, p.y, Math.max(p.pw, p.ph) * 0.45, rects);
+        if (vis <= 0.01) continue;
+
         ctx.save();
-        ctx.globalAlpha = p.alpha;
-        ctx.translate(p.x + driftX, p.y);
+        ctx.globalAlpha = p.alpha * vis;
+        ctx.translate(drawX, p.y);
         ctx.rotate(p.rot);
         ctx.drawImage(p.sp.canvas, -p.pw / 2, -p.ph / 2, p.pw, p.ph);
         ctx.restore();

@@ -17,13 +17,14 @@ for (const envFile of ['.env.local', '.env']) {
 const PORT = process.env.PORT || 3000;
 const PUB = path.join(__dirname, 'public');
 const DB_FILE = path.join(__dirname, 'data', 'products.json');
+const GAL_FILE = path.join(__dirname, 'data', 'gallery.json');
 const USER = 'Admin@Loopelle', PASS = 'Loopelle123', tokens = new Set();
 
 const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL }) : null;
 let useDb = false;
 
-const readLocal = () => (fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : []);
-const writeLocal = d => fs.writeFileSync(DB_FILE, JSON.stringify(d));
+const readLocal = (file = DB_FILE) => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : []);
+const writeLocal = (d, file = DB_FILE) => fs.writeFileSync(file, JSON.stringify(d));
 
 async function initDb() {
   if (!pool) return;
@@ -38,13 +39,29 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS gallery (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL DEFAULT '',
+      image TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
   useDb = true;
 }
 
 async function listProducts() {
-  if (!useDb) return readLocal();
+  if (!useDb) return readLocal(DB_FILE);
   const { rows } = await pool.query(
     'SELECT id, name, category, price, old_price AS "oldPrice", image FROM products ORDER BY created_at DESC, id DESC'
+  );
+  return rows;
+}
+
+async function listGallery() {
+  if (!useDb) return readLocal(GAL_FILE);
+  const { rows } = await pool.query(
+    'SELECT id, title, image FROM gallery ORDER BY created_at DESC, id DESC'
   );
   return rows;
 }
@@ -59,6 +76,9 @@ const server = http.createServer(async (q, r) => {
   try {
     if (u === '/api/products' && q.method === 'GET') {
       return send(r, 200, await listProducts());
+    }
+    if (u === '/api/gallery' && q.method === 'GET') {
+      return send(r, 200, await listGallery());
     }
     if (u === '/api/login' && q.method === 'POST') {
       const b = await body(q);
@@ -81,9 +101,9 @@ const server = http.createServer(async (q, r) => {
           [item.id, item.name, item.category, item.price, item.oldPrice, item.image]
         );
       } else {
-        const d = readLocal();
+        const d = readLocal(DB_FILE);
         d.unshift(item);
-        writeLocal(d);
+        writeLocal(d, DB_FILE);
       }
       return send(r, 200, await listProducts());
     }
@@ -93,9 +113,37 @@ const server = http.createServer(async (q, r) => {
       if (useDb) {
         await pool.query('DELETE FROM products WHERE id = $1', [id]);
       } else {
-        writeLocal(readLocal().filter(p => p.id !== id));
+        writeLocal(readLocal(DB_FILE).filter(p => p.id !== id), DB_FILE);
       }
       return send(r, 200, await listProducts());
+    }
+    if (u === '/api/gallery' && q.method === 'POST') {
+      if (!auth(q)) return send(r, 401, {});
+      const b = await body(q);
+      if (!b.image) return send(r, 400, {});
+      const id = Date.now() + '';
+      const item = { id, title: String(b.title || '').slice(0, 80), image: b.image };
+      if (useDb) {
+        await pool.query(
+          'INSERT INTO gallery (id, title, image) VALUES ($1, $2, $3)',
+          [item.id, item.title, item.image]
+        );
+      } else {
+        const d = readLocal(GAL_FILE);
+        d.unshift(item);
+        writeLocal(d, GAL_FILE);
+      }
+      return send(r, 200, await listGallery());
+    }
+    if (u.startsWith('/api/gallery/') && q.method === 'DELETE') {
+      if (!auth(q)) return send(r, 401, {});
+      const id = u.split('/').pop();
+      if (useDb) {
+        await pool.query('DELETE FROM gallery WHERE id = $1', [id]);
+      } else {
+        writeLocal(readLocal(GAL_FILE).filter(g => g.id !== id), GAL_FILE);
+      }
+      return send(r, 200, await listGallery());
     }
     const f = path.join(PUB, u === '/' ? 'index.html' : u === '/admin' ? 'admin.html' : u);
     if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) {
@@ -112,7 +160,7 @@ const server = http.createServer(async (q, r) => {
 
 initDb()
   .catch((err) => {
-    console.warn('Neon DB unreachable (' + (err.code || err.message) + '). Running with local data/products.json fallback.');
+    console.warn('Neon DB unreachable (' + (err.code || err.message) + '). Running with local JSON fallback.');
   })
   .finally(() => {
     server.listen(PORT, () => console.log('Loopelle running → http://localhost:' + PORT + '  (admin: /admin)'));
